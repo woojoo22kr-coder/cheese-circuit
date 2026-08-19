@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>치즈 미로</title>
+<meta name="description" content="끊긴 전선을 돌려 배터리에서 모든 전선에 불을 켜는 회로 퍼즐">
+<meta name="theme-color" content="#180f08">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="치즈 미로">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.92em' font-size='92'>🧀</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root {
+  --accent: #91b8d7;
+  --spark: #ffd05c;
+  --plate: #16233a;
+  --plate-line: rgba(145, 184, 215, 0.22);
+  --gnawed: #0d0805;
+  --crumb: rgba(214, 176, 120, 0.55);
+  --plank-light: rgba(226, 186, 140, 0.055);
+  --plank-dark: #180f08;
+  --ink: #f0e9df;
+  --ink-soft: #b9a897;
+  --font-display: "Jua", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo",
+    system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--plank-dark);
+  color: var(--ink);
+  font-family: var(--font-body);
+  /* 모바일에서 더블탭 확대만 막는다. 손가락 확대는 그대로 둔다. */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+.wrap {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  /* 아이폰 노치와 홈 인디케이터를 피한다. */
+  padding:
+    calc(28px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+
+  background-color: var(--plank-dark);
+  background-image:
+    /* 벽을 갉아 파인 자국. 겹친 원이 부채꼴로 뜯긴 가장자리를 만든다. */
+    radial-gradient(circle 34px at 4% 28%, var(--gnawed) 56%, transparent 58%),
+    radial-gradient(circle 23px at 9% 36%, var(--gnawed) 56%, transparent 58%),
+    radial-gradient(circle 15px at 6% 43%, var(--gnawed) 56%, transparent 58%),
+    radial-gradient(circle 27px at 96% 18%, var(--gnawed) 56%, transparent 58%),
+    radial-gradient(circle 17px at 90% 25%, var(--gnawed) 56%, transparent 58%),
+    radial-gradient(circle 21px at 97% 68%, var(--gnawed) 56%, transparent 58%),
+    radial-gradient(circle 13px at 92% 74%, var(--gnawed) 56%, transparent 58%),
+    /* 판자에 박힌 옹이 */
+    radial-gradient(ellipse 15px 10px at 21% 11%, rgba(0, 0, 0, 0.5) 38%, transparent 72%),
+    radial-gradient(ellipse 11px 7px at 73% 52%, rgba(0, 0, 0, 0.45) 38%, transparent 72%),
+    radial-gradient(ellipse 13px 8px at 39% 86%, rgba(0, 0, 0, 0.45) 38%, transparent 72%),
+    /* 판자 이음새 */
+    repeating-linear-gradient(180deg, transparent 0 74px, rgba(0, 0, 0, 0.5) 74px 79px),
+    /* 판자 윗면에 걸리는 빛 */
+    repeating-linear-gradient(180deg, var(--plank-light) 0 2px, transparent 2px 79px),
+    /* 나뭇결. 각도를 살짝 틀어 결이 판자를 가로지르게 한다. */
+    repeating-linear-gradient(90.5deg, rgba(255, 236, 210, 0.024) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(89.4deg, rgba(0, 0, 0, 0.11) 0 1px, transparent 1px 13px),
+    radial-gradient(ellipse at 50% 0%, #3d2c1f 0%, var(--plank-dark) 72%);
+}
+
+/* 갉아먹고 흘린 부스러기 */
+.wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle 2.5px at 13% 47%, var(--crumb) 99%, transparent 100%),
+    radial-gradient(circle 1.5px at 17% 52%, var(--crumb) 99%, transparent 100%),
+    radial-gradient(circle 2px at 10% 55%, var(--crumb) 99%, transparent 100%),
+    radial-gradient(circle 1.5px at 88% 33%, var(--crumb) 99%, transparent 100%),
+    radial-gradient(circle 2.5px at 93% 38%, var(--crumb) 99%, transparent 100%),
+    radial-gradient(circle 2px at 85% 79%, var(--crumb) 99%, transparent 100%),
+    radial-gradient(circle 1.5px at 91% 83%, var(--crumb) 99%, transparent 100%),
+    radial-gradient(circle 2px at 22% 92%, var(--crumb) 99%, transparent 100%),
+    radial-gradient(circle 1.5px at 28% 95%, var(--crumb) 99%, transparent 100%);
+}
+
+.header {
+  text-align: center;
+  max-width: 440px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+
+/* 제목과 쥐구멍을 한 줄에 두고 바닥선을 맞춘다. */
+.titleRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  margin: 4px 0 8px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+/* 제목 옆 판자에 뚫린 쥐구멍 */
+.mouseHole {
+  position: relative;
+  flex: none;
+  width: 74px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 37px 37px 0 0;
+  background: radial-gradient(ellipse at 50% 100%, #000000 0%, var(--gnawed) 74%);
+  box-shadow:
+    inset 0 6px 13px rgba(0, 0, 0, 0.9),
+    0 0 18px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+/* 구멍에서 얼굴만 빼꼼 내민 생쥐 */
+.mouse {
+  --pupil-x: 0px;
+  --pupil-y: 0px;
+
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 60px;
+  height: 50px;
+  /* 구멍이 작아진 만큼 얼굴도 통째로 줄인다. 눈동자 이동폭도 같이 줄어든다. */
+  transform: translateX(-50%) scale(0.82);
+  transform-origin: bottom center;
+}
+
+.ear {
+  position: absolute;
+  top: 0;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 55%, #d98fa0 0 32%, #6f7a89 34%);
+}
+
+.earLeft { left: -5px; }
+.earRight { right: -5px; }
+
+.face {
+  position: absolute;
+  inset: 9px 3px 0;
+  border-radius: 50% 50% 44% 44%;
+  background: linear-gradient(170deg, #a3aebd 0%, #7b8695 58%, #59636f 100%);
+  box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.35);
+}
+
+.eye {
+  position: absolute;
+  top: 12px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f4f8fd;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  animation: blink 5.4s ease-in-out infinite;
+}
+
+.eyeLeft { left: 10px; }
+.eyeRight { right: 10px; }
+
+/* 눈동자는 스크립트가 --pupil-x/y 만 갱신한다. */
+.pupil {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #10151f;
+  transform: translate(var(--pupil-x), var(--pupil-y));
+  transition: transform 0.12s ease-out;
+}
+
+.nose {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  width: 9px;
+  height: 6px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: #e4899e;
+}
+
+.whisker {
+  position: absolute;
+  top: 27px;
+  width: 19px;
+  height: 1px;
+  background: rgba(236, 243, 252, 0.4);
+}
+
+.whiskerLeft {
+  left: -17px;
+  transform-origin: right center;
+}
+
+.whiskerRight {
+  right: -17px;
+  transform-origin: left center;
+}
+
+.whisker::before,
+.whisker::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  transform-origin: inherit;
+}
+
+.whisker::before { transform: rotate(12deg); }
+.whisker::after { transform: rotate(-12deg); }
+
+@keyframes blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95%, 97% { transform: scaleY(0.1); }
+}
+
+.hud {
+  display: flex;
+  gap: 8px;
+  width: min(92vw, 420px);
+}
+
+.hud > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  background: rgba(145, 184, 215, 0.1);
+  border: 1px solid var(--plate-line);
+}
+
+.hud small {
+  font-size: 0.68rem;
+  color: #a89684;
+}
+
+.hud strong {
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.boardBox {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/*
+ * 회로판. 타일과 분리된 레이어로 깔아서 마스크로 가장자리를 베어 문다.
+ * 타일 자체는 마스크 밖에 있으므로 잘리지 않는다.
+ */
+.boardBox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: var(--plate);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px var(--plate-line);
+  pointer-events: none;
+
+  -webkit-mask-image:
+    radial-gradient(circle 19px at 24% -7px, transparent 96%, #000 100%),
+    radial-gradient(circle 13px at 35% -4px, transparent 96%, #000 100%),
+    radial-gradient(circle 16px at calc(100% + 5px) 33%, transparent 96%, #000 100%),
+    radial-gradient(circle 11px at calc(100% + 3px) 45%, transparent 96%, #000 100%),
+    radial-gradient(circle 21px at 66% calc(100% + 7px), transparent 96%, #000 100%),
+    radial-gradient(circle 14px at 53% calc(100% + 4px), transparent 96%, #000 100%),
+    radial-gradient(circle 15px at -5px 71%, transparent 96%, #000 100%),
+    linear-gradient(#000, #000);
+  mask-image:
+    radial-gradient(circle 19px at 24% -7px, transparent 96%, #000 100%),
+    radial-gradient(circle 13px at 35% -4px, transparent 96%, #000 100%),
+    radial-gradient(circle 16px at calc(100% + 5px) 33%, transparent 96%, #000 100%),
+    radial-gradient(circle 11px at calc(100% + 3px) 45%, transparent 96%, #000 100%),
+    radial-gradient(circle 21px at 66% calc(100% + 7px), transparent 96%, #000 100%),
+    radial-gradient(circle 14px at 53% calc(100% + 4px), transparent 96%, #000 100%),
+    radial-gradient(circle 15px at -5px 71%, transparent 96%, #000 100%),
+    linear-gradient(#000, #000);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 3px;
+  width: min(92vw, 420px);
+  aspect-ratio: 1;
+  padding: 10px;
+}
+
+/* 전선이 없는 칸은 갉아 파인 자리처럼 옴폭하게 */
+.blank {
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: rgba(145, 184, 215, 0.07);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+
+.tile:hover { background: rgba(145, 184, 215, 0.16); }
+
+.tile:focus-visible {
+  outline: 2px solid var(--spark);
+  outline-offset: 2px;
+}
+
+.wire {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.18s ease-out;
+  fill: #52657f;
+  stroke: #52657f;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.live .wire {
+  fill: var(--spark);
+  stroke: var(--spark);
+  filter: drop-shadow(0 0 6px rgba(255, 208, 92, 0.65));
+}
+
+.endpoint {
+  position: absolute;
+  font-size: clamp(0.9rem, 4.5vw, 1.4rem);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  border-radius: 18px;
+  background: rgba(14, 8, 4, 0.92);
+  backdrop-filter: blur(3px);
+}
+
+.overlay[hidden] { display: none; }
+
+.overlay p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #ded2c4;
+}
+
+.overlayTitle {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: #ffffff;
+}
+
+.button {
+  padding: 11px 26px;
+  border: none;
+  border-radius: 999px;
+  background: var(--spark);
+  color: #26200c;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.button:hover { filter: brightness(1.08); }
+
+.button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(92vw, 420px);
+}
+
+.progressTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(145, 184, 215, 0.14);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--spark));
+  transition: width 0.2s ease-out;
+}
+
+.progressLabel {
+  align-self: center;
+  font-size: 0.8rem;
+  color: #a89684;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire,
+  .progressFill,
+  .pupil {
+    transition: none;
+  }
+  .eye {
+    animation: none;
+  }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <p class="eyebrow">생쥐의 우리</p>
+
+    <div class="titleRow">
+      <h1 class="title">치즈 미로</h1>
+
+      <div class="mouseHole" aria-hidden="true">
+        <div class="mouse" id="mouseFace">
+          <span class="ear earLeft"></span>
+          <span class="ear earRight"></span>
+          <span class="face">
+            <span class="eye eyeLeft"><span class="pupil"></span></span>
+            <span class="eye eyeRight"><span class="pupil"></span></span>
+            <span class="whisker whiskerLeft"></span>
+            <span class="whisker whiskerRight"></span>
+            <span class="nose"></span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <p class="lead">
+      생쥐가 갉아먹어 전선이 끊겼어요. 전선을 돌려서 배터리의 전기가
+      끊긴 곳 없이 모든 전선에 흐르게 해 주세요.
+    </p>
+  </header>
+
+  <div class="hud">
+    <div><small>스테이지</small><strong id="hudStage">1 / 3</strong></div>
+    <div><small>회전</small><strong id="hudMoves">0</strong></div>
+    <div><small>시간</small><strong id="hudTime">0:00</strong></div>
+    <div><small>점수</small><strong id="hudScore">0</strong></div>
+  </div>
+
+  <div class="boardBox">
+    <div class="board" id="board" style="--cols: 4"></div>
+
+    <div class="overlay" id="overlay">
+      <p class="overlayTitle" id="overlayTitle">전선을 이어 주세요</p>
+      <p id="overlayText">
+        전선 타일을 누르면 90°씩 돌아갑니다.<br>
+        배터리 🔋 에서 치즈 🧀 까지, 끊긴 전선 하나 없이<br>
+        <strong>모든 전선에 불이 들어오면</strong> 클리어!
+      </p>
+      <button class="button" id="overlayButton" type="button">시작하기</button>
+    </div>
+  </div>
+
+  <div class="progress" role="progressbar" aria-label="불이 들어온 전선"
+       id="progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="0">
+    <div class="progressTrack"><div class="progressFill" id="progressFill"></div></div>
+    <span class="progressLabel" id="progressLabel">불이 들어온 전선 0 / 0</span>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------ *
+ * 판 생성과 전류 전파. 화면과 무관한 순수 로직.
+ * ------------------------------------------------------------------ */
+
+var NORTH = 1, EAST = 2, SOUTH = 4, WEST = 8;
+var DIRECTIONS = [NORTH, EAST, SOUTH, WEST];
+var DELTA = {
+  1: { dr: -1, dc: 0 },
+  2: { dr: 0, dc: 1 },
+  4: { dr: 1, dc: 0 },
+  8: { dr: 0, dc: -1 }
+};
+
+/** 비트마스크를 시계 방향으로 times번 90° 회전시킨다. */
+function rotate(mask, times) {
+  var steps = (((times === undefined ? 1 : times) % 4) + 4) % 4;
+  var out = mask & 15;
+  for (var i = 0; i < steps; i++) out = ((out << 1) | (out >> 3)) & 15;
+  return out;
+}
+
+function opposite(dir) {
+  return rotate(dir, 2);
+}
+
+function randomInt(max) {
+  return Math.floor(Math.random() * max);
+}
+
+function shuffle(items) {
+  var out = items.slice();
+  for (var i = out.length - 1; i > 0; i--) {
+    var j = randomInt(i + 1);
+    var tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}
+
+function neighbors(index, cols, rows) {
+  var r = Math.floor(index / cols);
+  var c = index % cols;
+  var out = [];
+  for (var i = 0; i < DIRECTIONS.length; i++) {
+    var dir = DIRECTIONS[i];
+    var nr = r + DELTA[dir].dr;
+    var nc = c + DELTA[dir].dc;
+    if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+    out.push({ index: nr * cols + nc, dir: dir });
+  }
+  return out;
+}
+
+/**
+ * 배터리에서 치즈까지 겹치지 않는 경로 하나를 무작위로 판다.
+ * 격자는 항상 연결되어 있으므로 경로를 반드시 찾는다.
+ */
+function carvePath(cols, rows, source, target) {
+  var visited = {};
+  visited[source] = true;
+  var stack = [source];
+
+  while (stack.length > 0) {
+    var current = stack[stack.length - 1];
+    if (current === target) return stack.slice();
+
+    var options = shuffle(neighbors(current, cols, rows)).filter(function (nb) {
+      return !visited[nb.index];
+    });
+    if (options.length === 0) {
+      stack.pop();
+      continue;
+    }
+
+    visited[options[0].index] = true;
+    stack.push(options[0].index);
+  }
+
+  return [source, target];
+}
+
+/**
+ * 정답 경로에서 갈라져 나가는 짧은 곁가지를 붙인다.
+ * 클리어하려면 이 곁가지까지 전부 이어야 하므로 판의 분량을 결정한다.
+ */
+function addDecoys(cells, path, cols, rows, used) {
+  for (var p = 0; p < path.length; p++) {
+    if (Math.random() > 0.4) continue;
+
+    var current = path[p];
+    var length = 1 + randomInt(2);
+    for (var step = 0; step < length; step++) {
+      var options = shuffle(neighbors(current, cols, rows)).filter(function (nb) {
+        return !used[nb.index];
+      });
+      if (options.length === 0) break;
+
+      var next = options[0].index;
+      var dir = options[0].dir;
+      cells[current].solved |= dir;
+      cells[next].solved |= opposite(dir);
+      used[next] = true;
+      current = next;
+    }
+  }
+}
+
+function buildSolvedCells(cols, rows, source, target) {
+  var cells = [];
+  for (var i = 0; i < cols * rows; i++) cells.push({ baseMask: 0, solved: 0 });
+
+  var path = carvePath(cols, rows, source, target);
+  var used = {};
+  for (var p = 0; p < path.length; p++) used[path[p]] = true;
+
+  for (var k = 0; k < path.length - 1; k++) {
+    var from = path[k];
+    var to = path[k + 1];
+    var link = neighbors(from, cols, rows).filter(function (nb) {
+      return nb.index === to;
+    })[0];
+    if (!link) continue;
+    cells[from].solved |= link.dir;
+    cells[to].solved |= opposite(link.dir);
+  }
+
+  addDecoys(cells, path, cols, rows, used);
+
+  return { cells: cells, path: path };
+}
+
+/** 전선이 있는 칸을 무작위로 돌려 놓는다. */
+function scramble(cells) {
+  for (var i = 0; i < cells.length; i++) {
+    cells[i].baseMask =
+      cells[i].solved === 0 ? 0 : rotate(cells[i].solved, randomInt(4));
+  }
+}
+
+function createBoard(cols, rows) {
+  // 배터리는 왼쪽 아래, 치즈는 오른쪽 위에 고정한다.
+  var source = (rows - 1) * cols;
+  var target = cols - 1;
+
+  var built = buildSolvedCells(cols, rows, source, target);
+  var board = {
+    cols: cols,
+    rows: rows,
+    cells: built.cells,
+    source: source,
+    target: target,
+    path: built.path
+  };
+
+  // 처음부터 전부 이어져 있으면 게임이 안 되므로 다시 섞는다.
+  var zeroTurns = [];
+  for (var i = 0; i < built.cells.length; i++) zeroTurns.push(0);
+  for (var attempt = 0; attempt < 30; attempt++) {
+    scramble(built.cells);
+    if (!isCleared(board, zeroTurns)) break;
+  }
+
+  return board;
+}
+
+/** 배터리에서 전류가 닿는 칸 집합. 양쪽 전선이 서로 마주 봐야 이어진다. */
+function poweredSet(board, turns) {
+  var cols = board.cols, rows = board.rows, cells = board.cells;
+  var masks = cells.map(function (cell, i) {
+    return rotate(cell.baseMask, turns[i] || 0);
+  });
+
+  var seen = {};
+  if (masks[board.source] === 0) return seen;
+
+  seen[board.source] = true;
+  var queue = [board.source];
+
+  while (queue.length > 0) {
+    var current = queue.pop();
+    var r = Math.floor(current / cols);
+    var c = current % cols;
+
+    for (var i = 0; i < DIRECTIONS.length; i++) {
+      var dir = DIRECTIONS[i];
+      if ((masks[current] & dir) === 0) continue;
+
+      var nr = r + DELTA[dir].dr;
+      var nc = c + DELTA[dir].dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+
+      var next = nr * cols + nc;
+      if (seen[next]) continue;
+      if ((masks[next] & opposite(dir)) === 0) continue;
+
+      seen[next] = true;
+      queue.push(next);
+    }
+  }
+
+  return seen;
+}
+
+/** 전선이 있는 칸이 하나도 빠짐없이 전류를 받았는지. */
+function isCleared(board, turns) {
+  var powered = poweredSet(board, turns);
+  return board.cells.every(function (cell, index) {
+    return cell.solved === 0 || powered[index];
+  });
+}
+
+function wireCount(board) {
+  return board.cells.filter(function (cell) {
+    return cell.solved !== 0;
+  }).length;
+}
+
+function minTurns(from, to) {
+  for (var k = 0; k < 4; k++) if (rotate(from, k) === to) return k;
+  return 0;
+}
+
+/** 전선을 전부 맞추는 데 필요한 최소 회전 횟수. */
+function parTurns(board) {
+  return board.cells.reduce(function (sum, cell) {
+    return sum + (cell.solved === 0 ? 0 : minTurns(cell.baseMask, cell.solved));
+  }, 0);
+}
+
+/* ------------------------------------------------------------------ *
+ * 게임 진행
+ * ------------------------------------------------------------------ */
+
+var STAGES = [
+  { cols: 4, rows: 4, name: "부엌 바닥" },
+  { cols: 5, rows: 5, name: "벽 속 배선" },
+  { cols: 6, rows: 6, name: "치즈 냉장고" }
+];
+
+var BASE_SCORE = 300;
+/** 최소 회전 1회당 이만큼 초를 여유로 준다. 이 시간을 넘겨야 감점이 시작된다. */
+var SECONDS_PER_TURN = 3;
+var PENALTY_PER_EXTRA_TURN = 5;
+var PENALTY_PER_OVERTIME_SECOND = 2;
+var MIN_STAGE_SCORE = 50;
+
+var SEGMENT_ENDS = {
+  1: { x: 50, y: 0 },
+  2: { x: 100, y: 50 },
+  4: { x: 50, y: 100 },
+  8: { x: 0, y: 50 }
+};
+
+var el = {
+  board: document.getElementById("board"),
+  overlay: document.getElementById("overlay"),
+  overlayTitle: document.getElementById("overlayTitle"),
+  overlayText: document.getElementById("overlayText"),
+  overlayButton: document.getElementById("overlayButton"),
+  hudStage: document.getElementById("hudStage"),
+  hudMoves: document.getElementById("hudMoves"),
+  hudTime: document.getElementById("hudTime"),
+  hudScore: document.getElementById("hudScore"),
+  progress: document.getElementById("progress"),
+  progressFill: document.getElementById("progressFill"),
+  progressLabel: document.getElementById("progressLabel"),
+  mouseFace: document.getElementById("mouseFace")
+};
+
+var stageIndex = 0;
+var board = null;
+var turns = [];
+var phase = "ready";
+var moves = 0;
+var elapsed = 0;
+var totalScore = 0;
+var totalTime = 0;
+var timerId = 0;
+var tileNodes = [];
+
+function formatTime(totalSeconds) {
+  var minutes = Math.floor(totalSeconds / 60);
+  var seconds = totalSeconds % 60;
+  return minutes + ":" + String(seconds).padStart(2, "0");
+}
+
+function buildTile(cell, index) {
+  if (cell.solved === 0) {
+    var blank = document.createElement("span");
+    blank.className = "blank";
+    tileNodes.push(null);
+    return blank;
+  }
+
+  var row = Math.floor(index / board.cols) + 1;
+  var col = (index % board.cols) + 1;
+
+  var button = document.createElement("button");
+  button.type = "button";
+  button.className = "tile";
+
+  var lines = "";
+  for (var i = 0; i < DIRECTIONS.length; i++) {
+    var dir = DIRECTIONS[i];
+    if ((cell.baseMask & dir) === 0) continue;
+    lines +=
+      '<line x1="50" y1="50" x2="' + SEGMENT_ENDS[dir].x +
+      '" y2="' + SEGMENT_ENDS[dir].y + '"></line>';
+  }
+
+  var endpoint = "";
+  if (index === board.source) endpoint = '<span class="endpoint">🔋</span>';
+  else if (index === board.target) endpoint = '<span class="endpoint">🧀</span>';
+
+  button.innerHTML =
+    '<svg class="wire" viewBox="0 0 100 100" aria-hidden="true">' +
+    lines + '<circle cx="50" cy="50" r="12"></circle></svg>' + endpoint;
+
+  var wire = button.querySelector(".wire");
+  button.addEventListener("click", function () {
+    rotateTile(index);
+  });
+
+  tileNodes.push({ button: button, wire: wire, row: row, col: col });
+  return button;
+}
+
+function renderBoard() {
+  el.board.textContent = "";
+  el.board.style.setProperty("--cols", String(board.cols));
+  tileNodes = [];
+
+  var fragment = document.createDocumentFragment();
+  for (var i = 0; i < board.cells.length; i++) {
+    fragment.appendChild(buildTile(board.cells[i], i));
+  }
+  el.board.appendChild(fragment);
+}
+
+function updatePower() {
+  var powered = poweredSet(board, turns);
+  var lit = 0;
+  var total = 0;
+
+  for (var i = 0; i < tileNodes.length; i++) {
+    var node = tileNodes[i];
+    if (!node) continue;
+    total++;
+    var live = Boolean(powered[i]);
+    if (live) lit++;
+    node.button.classList.toggle("live", live);
+    node.button.setAttribute(
+      "aria-label",
+      node.row + "행 " + node.col + "열 전선 " +
+        (live ? "연결됨" : "끊김") + ", 눌러서 회전"
+    );
+  }
+
+  var percent = total === 0 ? 0 : Math.round((lit / total) * 100);
+  el.progressFill.style.width = percent + "%";
+  el.progressLabel.textContent = "불이 들어온 전선 " + lit + " / " + total;
+  el.progress.setAttribute("aria-valuenow", String(lit));
+  el.progress.setAttribute("aria-valuemax", String(total));
+}
+
+function updateHud() {
+  el.hudStage.textContent = stageIndex + 1 + " / " + STAGES.length;
+  el.hudMoves.textContent = String(moves);
+  el.hudTime.textContent = formatTime(elapsed);
+  el.hudScore.textContent = String(totalScore);
+}
+
+function startTimer() {
+  stopTimer();
+  timerId = window.setInterval(function () {
+    elapsed++;
+    updateHud();
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerId) {
+    window.clearInterval(timerId);
+    timerId = 0;
+  }
+}
+
+function showOverlay(title, html, buttonLabel, action) {
+  el.overlayTitle.textContent = title;
+  el.overlayText.innerHTML = html;
+  el.overlayButton.textContent = buttonLabel;
+  el.overlayButton.onclick = action;
+  el.overlay.hidden = false;
+}
+
+function loadStage(index) {
+  var stage = STAGES[index];
+  stageIndex = index;
+  board = createBoard(stage.cols, stage.rows);
+  turns = board.cells.map(function () {
+    return 0;
+  });
+  moves = 0;
+  elapsed = 0;
+
+  renderBoard();
+  updatePower();
+  updateHud();
+}
+
+function startRun() {
+  totalScore = 0;
+  totalTime = 0;
+  loadStage(0);
+  phase = "playing";
+  el.overlay.hidden = true;
+  startTimer();
+}
+
+function goToNextStage() {
+  loadStage(stageIndex + 1);
+  phase = "playing";
+  el.overlay.hidden = true;
+  startTimer();
+}
+
+function rotateTile(index) {
+  if (phase !== "playing" || !board) return;
+  if (board.cells[index].solved === 0) return;
+
+  turns[index] += 1;
+  moves += 1;
+  tileNodes[index].wire.style.transform = "rotate(" + turns[index] * 90 + "deg)";
+
+  updatePower();
+  updateHud();
+
+  if (!isCleared(board, turns)) return;
+
+  stopTimer();
+
+  var par = parTurns(board);
+  var extraTurns = Math.max(0, moves - par);
+  var overtime = Math.max(0, elapsed - par * SECONDS_PER_TURN);
+  var gained = Math.max(
+    MIN_STAGE_SCORE,
+    BASE_SCORE - extraTurns * PENALTY_PER_EXTRA_TURN -
+      overtime * PENALTY_PER_OVERTIME_SECOND
+  );
+
+  totalScore += gained;
+  totalTime += elapsed;
+  updateHud();
+
+  if (stageIndex === STAGES.length - 1) {
+    phase = "won";
+    showOverlay(
+      "🧀 치즈 냉장고에 불이 들어왔어요!",
+      "최종 점수 <strong>" + totalScore + "</strong>점 · 총 " +
+        formatTime(totalTime),
+      "다시 하기",
+      startRun
+    );
+  } else {
+    phase = "stageClear";
+    showOverlay(
+      STAGES[stageIndex].name + " 통과!",
+      "회전 " + moves + "회 · " + formatTime(elapsed) + " · " + gained + "점",
+      "다음 스테이지",
+      goToNextStage
+    );
+  }
+}
+
+/* 쥐가 커서를 눈으로 쫓는다. CSS 변수만 갱신해 다시 그리지 않는다. */
+var PUPIL_REACH_X = 2.8;
+var PUPIL_REACH_Y = 2.4;
+var GAZE_RANGE = 260;
+
+(function trackGaze() {
+  var face = el.mouseFace;
+  if (!face) return;
+
+  var pointerX = 0;
+  var pointerY = 0;
+  var frame = 0;
+
+  function update() {
+    frame = 0;
+    var rect = face.getBoundingClientRect();
+    var dx = pointerX - (rect.left + rect.width / 2);
+    var dy = pointerY - (rect.top + rect.height / 2);
+    var distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance < 1) return;
+
+    var reach = Math.min(1, distance / GAZE_RANGE);
+    face.style.setProperty("--pupil-x", (dx / distance) * PUPIL_REACH_X * reach + "px");
+    face.style.setProperty("--pupil-y", (dy / distance) * PUPIL_REACH_Y * reach + "px");
+  }
+
+  function follow(event) {
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    if (frame === 0) frame = requestAnimationFrame(update);
+  }
+
+  // 터치 기기에는 커서가 없다. 화면을 누른 지점을 대신 쳐다본다.
+  window.addEventListener("pointermove", follow);
+  window.addEventListener("pointerdown", follow);
+})();
+
+// 첫 화면: 판을 깔아 두고 시작 버튼을 기다린다.
+loadStage(0);
+el.overlayButton.onclick = startRun;
+</script>
+</body>
+</html>
